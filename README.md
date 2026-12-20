@@ -68,3 +68,16 @@ Beyond traditional algorithmic convergence (objective value vs. iterations), the
 - **Variability:** System metrics (CPU time, energy) show up to **93% inter-run variability** due to OS thread scheduling, whereas the objective value and RAM footprint are 100% deterministic and reproducible.
 
 ---
+## 4. Solver Selection Guide
+
+| Scenario / Constraints | Recommended Solver | Rationale |
+| :--- | :--- | :--- |
+| **High-Dimensional Sparse Data** ($d \gg 10^5$, e.g., Text/NLP) | **`sklearn[liblinear]`** | Optimized C++ routines handle extreme sparsity efficiently without memory bloat. |
+| **Moderate Dense Data** (Standard tabular/IoT features) | **Coordinate Descent (CD)** | Lowest wall-clock time and minimal energy footprint when data is scaled. |
+| **Energy-Constrained / Green AI Environments** | **CD** or **`sklearn`** | Up to 26× lower energy consumption compared to Quasi-Newton methods. |
+| **Multi-Core Compute Nodes** | **L-BFGS-B** | High CPU utilization ($
+ho \approx 7.8$), but watch out for excessive energy overhead. |
+
+---
+## Conclusion
+No solver universally outperforms all others across all data regimes (*No Free Lunch Theorem*). However, **`sklearn[liblinear]` is the most robust and well-balanced default choice**, offering excellent convergence with moderate energy consumption.
