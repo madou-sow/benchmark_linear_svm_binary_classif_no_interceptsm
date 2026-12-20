@@ -83,6 +83,10 @@ ho \approx 7.8$), but watch out for excessive energy overhead. |
 No solver universally outperforms all others across all data regimes (*No Free Lunch Theorem*). However, **`sklearn[liblinear]` is the most robust and well-balanced default choice**, offering excellent convergence with moderate energy consumption.
 
 ---
+
+## APPENDIX
+
+---
 ## APPENDIX A
 ### PROJECT STRUCTURE
 ```
@@ -162,7 +166,10 @@ def report(self) -> dict:
 ```
 
 ---
+
 ## TABLE 
+
+---
 
 ### Table XI : Practical solver recommendations by scenario
 
