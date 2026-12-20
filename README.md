@@ -1,5 +1,5 @@
 # Comparative Analysis of Large-Scale Linear SVM Solvers
-**Summary **
+**Summary**
 
 Based on the paper *"Comparative Analysis of Large Scale SVM Solvers : Convergence, Resource Consumption and Energy Footprint"* by Mamadou Sow and Christophe Cérin (LIPN CNRS 7030, Université Sorbonne Paris Nord).
 
