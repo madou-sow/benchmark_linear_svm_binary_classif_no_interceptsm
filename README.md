@@ -47,3 +47,24 @@ Beyond traditional algorithmic convergence (objective value vs. iterations), the
 - **IoT Sensor Data:** 2D real-world sensor streams (`IoT-sensor`).
 - **Moderate Dense Synthetic Data:** e.g., `Simulated-1000x300`, `Simulated-500x200`.
 - **High-Dimensional Sparse Text Data:** `news20.binary` ($n = 19,996$, $d = 1,355,191$, $99.96\%$ sparsity).
+
+---
+## 3. Key Findings & Insights
+
+### ⚡ 1. Energy Footprint & Efficiency
+- On dense synthetic datasets, **L-BFGS-B consumes up to 26× more energy than `sklearn` or `CD`** (3,536 J vs. 134 J on `Simulated-1000x300` for $C=0.1$).
+- L-BFGS-B spends massive compute searching for sub-decimal objective precision that provides no practical gain in classification accuracy.
+
+### 🏋️ 2. High-Dimensional Sparse Data (*No Free Lunch*)
+- On `news20.binary` ($d > 1.35 \times 10^6$), **`sklearn[liblinear]` is 10× to 35× faster** than CD and L-BFGS-B.
+- **`lightning` fails to converge** on high-dimensional sparse text data within reasonable bounds.
+- **CD** performs best on moderate dense datasets (~50 ms wall-clock time).
+
+### 📈 3. Impact of Feature Preprocessing (`StandardScaler`)
+- Feature standardization reduces CD execution time from **0.851 s to 0.050 s** (**17× speedup**) by improving matrix conditioning.
+
+### 🔄 4. Multi-Core Parallelism & Metric Reproducibility
+- **Parallelism:** L-BFGS-B heavily uses multi-core BLAS threads ($\rho = t_{\text{CPU}}/t_{\text{wall}} \approx 7.8$), which creates a deceptively low wall-clock time while consuming high energy.
+- **Variability:** System metrics (CPU time, energy) show up to **93% inter-run variability** due to OS thread scheduling, whereas the objective value and RAM footprint are 100% deterministic and reproducible.
+
+---
