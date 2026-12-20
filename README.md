@@ -194,7 +194,7 @@ Scenario | Recommended solver | Justification |
 | Datasets    | *libsvm[news20.binary], Simulated[300 x1000],  Simulated[1000 x 300], svm_cluster, svm_cluster_sm, svm_cluster_ss* |
 | Solvers     | CD, L-BFGS-B, lightning, sklearn[liblinear]  |
 
-### Table XIII :  Complete benchmark results---Run 1 (2026-05-05, 11:47:07).
+### Table XIII :  Complete benchmark results - Run 1 (2026-05-05, 11:47:07).
 
 | Solver | Dataset |  C  | Objective | Acc. | Wall (s) | CPU (s)  | RAM pk (MB) | Energy (J) | Net pkt |
 | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | 
