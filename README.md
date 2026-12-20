@@ -171,8 +171,7 @@ def report(self) -> dict:
 
 ---
 
-### Table XI : Practical solver recommendations by scenario
-
+### Table XI : Practical solver recommendations
 Scenario | Recommended solver | Justification |
 | :---: | :---: | :---: |
 | Low-dimensional (*d ≤10*), energy constraint   | CD (after JIT warm-up)   | Very fast, near-zero energy on small data |
