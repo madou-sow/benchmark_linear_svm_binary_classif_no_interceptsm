@@ -1,24 +1,23 @@
 """
 resource_monitor.py
+
 ===================
+Implemented : Mamadou S.
+Date : 2026, April 03
+Definition: System resource monitoring during SVM solver execution.
+Role:
+        Collected metrics:
+          - RAM     : peak and average (RSS in MB)
+          - CPU     : average and maximum percentage, CPU time (user + sys)
+          - Energy  : estimated via CPU_time * TDP (Joules), and normalized energy
+          - Network : packets sent/received, bytes sent/received (delta during execution)
 
-Cree par Mamadou SOW
-Date : 04/05/2026
-
-Monitoring des ressources systèmes pendant l'exécution des solveurs SVM.
-
-Métriques collectées :
-  - RAM  : pic et moyenne (RSS en Mo)
-  - CPU  : pourcentage moyen et maximum, temps CPU (user + sys)
-  - Énergie : estimation via CPU_time * TDP (Joules), et énergie normalisée
-  - Réseau : paquets envoyés/reçus, octets envoyés/reçus (delta pendant l'exécution)
-
-Usage autonome :
-    monitor = ResourceMonitor(interval=0.05)
-    monitor.start()
-    ... code à surveiller ...
-    monitor.stop()
-    report = monitor.report()
+        Standalone usage:
+            monitor = ResourceMonitor(interval=0.05)
+            monitor.start()
+            ... code to monitor ...
+            monitor.stop()
+            report = monitor.report()
 """
 
 import os
@@ -29,20 +28,20 @@ import resource as _resource
 import numpy as np
 import psutil
 
-# TDP estimée du processeur en watts (Xeon @ 2.80GHz, serveur typique)
+# Estimated processor TDP in watts (Xeon @ 2.80GHz, typical server)
 CPU_TDP_W = 150.0
 
 
 class ResourceMonitor:
     """
-    Moniteur de ressources basé sur un thread de fond.
+    Resource monitor based on a background thread.
 
     Parameters
     ----------
     interval : float
-        Intervalle d'échantillonnage en secondes (défaut 50 ms).
+        Sampling interval in seconds (default 50 ms).
     name : str
-        Étiquette optionnelle pour le rapport.
+        Optional label for the report.
     """
 
     def __init__(self, interval: float = 0.05, name: str = ""):
@@ -55,24 +54,24 @@ class ResourceMonitor:
         self._samples: list[dict] = []
 
     # ------------------------------------------------------------------
-    # Cycle de vie
+    # Lifecycle
     # ------------------------------------------------------------------
 
     def start(self):
-        """Démarre la collecte en arrière-plan."""
+        """Starts background collection."""
         self._samples = []
         self._running = True
         self._net_start = psutil.net_io_counters()
         self._t_start = time.perf_counter()
         self._r_start = _resource.getrusage(_resource.RUSAGE_SELF)
-        # Premier appel pour initialiser le compteur cpu_percent (toujours 0.0)
+        # First call to initialize the cpu_percent counter (always 0.0)
         self._proc.cpu_percent()
         self._thread = threading.Thread(target=self._collect, daemon=True)
         self._thread.start()
         return self
 
     def stop(self):
-        """Arrête la collecte et capture les compteurs finaux."""
+        """Stops collection and captures final counters."""
         self._running = False
         if self._thread is not None:
             self._thread.join(timeout=2.0)
@@ -88,14 +87,14 @@ class ResourceMonitor:
         self.stop()
 
     # ------------------------------------------------------------------
-    # Collecte interne
+    # Internal collection
     # ------------------------------------------------------------------
 
     def _collect(self):
         while self._running:
             try:
                 mem = self._proc.memory_info()
-                cpu = self._proc.cpu_percent()  # % depuis le dernier appel
+                cpu = self._proc.cpu_percent()  # % since last call
                 self._samples.append({
                     "t":   time.perf_counter(),
                     "rss": mem.rss,
@@ -106,26 +105,26 @@ class ResourceMonitor:
             time.sleep(self.interval)
 
     # ------------------------------------------------------------------
-    # Rapport
+    # Report
     # ------------------------------------------------------------------
 
     def report(self) -> dict:
         """
-        Retourne un dictionnaire de métriques agrégées.
+        Returns a dictionary of aggregated metrics.
 
-        Clés :
-            wall_time_s         Durée réelle (s)
-            cpu_time_s          Temps CPU total (user+sys) (s)
-            ram_peak_MB         Pic RAM RSS (Mo)
-            ram_mean_MB         Moyenne RAM RSS (Mo)
-            cpu_mean_pct        % CPU moyen (peut dépasser 100 si multi-cœur)
-            cpu_max_pct         % CPU maximal
-            energy_J            Énergie estimée (J) = cpu_frac * TDP * wall_time
-            energy_kWh          Idem en kWh
-            net_packets_sent    Paquets réseau émis pendant l'exécution
-            net_packets_recv    Paquets réseau reçus pendant l'exécution
-            net_bytes_sent      Octets émis
-            net_bytes_recv      Octets reçus
+        Keys:
+            wall_time_s         Elapsed wall time (s)
+            cpu_time_s          Total CPU time (user+sys) (s)
+            ram_peak_MB         Peak RSS RAM (MB)
+            ram_mean_MB         Average RSS RAM (MB)
+            cpu_mean_pct        Average CPU % (can exceed 100 if multi-core)
+            cpu_max_pct         Maximum CPU %
+            energy_J            Estimated energy (J) = cpu_frac * TDP * wall_time
+            energy_kWh          Same in kWh
+            net_packets_sent    Network packets sent during execution
+            net_packets_recv    Network packets received during execution
+            net_bytes_sent      Bytes sent
+            net_bytes_recv      Bytes received
         """
         t_elapsed = self._t_end - self._t_start
         cpu_time = (
@@ -158,17 +157,18 @@ class ResourceMonitor:
         }
 
     def summary(self) -> str:
-        """Retourne une chaîne lisible du rapport."""
+        """Returns a human-readable string of the report."""
         r = self.report()
         label = f"[{self.name}] " if self.name else ""
         return (
-            f"{label}Durée         : {r['wall_time_s']:.3f} s\n"
-            f"{label}Temps CPU     : {r['cpu_time_s']:.3f} s\n"
-            f"{label}RAM pic/moy   : {r['ram_peak_MB']:.1f} / {r['ram_mean_MB']:.1f} Mo\n"
-            f"{label}CPU moy/max   : {r['cpu_mean_pct']:.1f}% / {r['cpu_max_pct']:.1f}%\n"
-            f"{label}Énergie       : {r['energy_J']:.4f} J  ({r['energy_kWh']:.2e} kWh)\n"
-            f"{label}Paquets réseau: ↑{r['net_packets_sent']} paquets / "
-            f"↓{r['net_packets_recv']} paquets  "
-            f"({r['net_bytes_sent']/1024:.1f} Ko envoyés, "
-            f"{r['net_bytes_recv']/1024:.1f} Ko reçus)\n"
+            f"{label}Duration        : {r['wall_time_s']:.3f} s\n"
+            f"{label}CPU Time        : {r['cpu_time_s']:.3f} s\n"
+            f"{label}RAM peak/avg    : {r['ram_peak_MB']:.1f} / {r['ram_mean_MB']:.1f} MB\n"
+            f"{label}CPU avg/max     : {r['cpu_mean_pct']:.1f}% / {r['cpu_max_pct']:.1f}%\n"
+            f"{label}Energy          : {r['energy_J']:.4f} J  ({r['energy_kWh']:.2e} kWh)\n"
+            f"{label}Network packets : ↑{r['net_packets_sent']} packets / "
+            f"↓{r['net_packets_recv']} packets  "
+            f"({r['net_bytes_sent']/1024:.1f} KB sent, "
+            f"{r['net_bytes_recv']/1024:.1f} KB received)\n"
         )
+
