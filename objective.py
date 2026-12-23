@@ -1,10 +1,16 @@
 """
 objective.py
 ============
-Objectif SVM Classification Binaire (sans intercept) — version augmentée
-avec métriques de ressources.
 
-Compatible benchopt >= 1.3.
+Implemented : Mamadou S.
+Date : 2026, April 03
+Definition: This is the central file that defines the mathematical problem to be solved.
+Binary Classification SVM Objective (no intercept) — augmented version
+with resource metrics. Compatible with benchopt >= 1.3.
+Role: It contains the Objective class, which specifies the loss function 
+      (here, the Hinge Loss for the SVM) and the penalty (L2). It also defines 
+      how to evaluate the solver's performance using the evaluate_result method (calculating the primal objective).
+
 """
 
 import numpy as np
@@ -23,7 +29,7 @@ class Objective(BaseObjective):
         self.C = C
 
     # ------------------------------------------------------------------
-    # Interface benchopt
+    # benchopt interface
     # ------------------------------------------------------------------
 
     def set_data(self, X, y):
@@ -35,7 +41,7 @@ class Objective(BaseObjective):
 
     def evaluate_result(self, beta):
         """
-        Valeur primal du SVM :  0.5 ||β||² + C · Σ max(0, 1 − yᵢ Xᵢβ)
+        Primal SVM value: 0.5 ||β||² + C · Σ max(0, 1 − yᵢ Xᵢβ)
         """
         projected_labels = self.X @ beta
         hinge_loss = np.maximum(1.0 - self.y * projected_labels, 0.0).sum()
