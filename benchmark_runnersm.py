@@ -2,16 +2,16 @@
 benchmark_runner.py
 ===================
 
-Cree par Mamadou SOW
-Date : 04/05/2026
+Created by Mamadou SOW
+Date: 04/05/2026
 
-Lance le benchmark complet des solveurs SVM avec collecte des métriques
-de ressources (RAM, CPU, énergie estimée, paquets réseau).
+Runs the full benchmark of SVM solvers with resource metrics collection
+(RAM, CPU, estimated energy, network packets).
 
-Solveurs : CD, L-BFGS-B, sklearn (liblinear), lightning
-Datasets : cluster1data5120w512 (brut + centré-réduit), Simulated
+Solvers: CD, L-BFGS-B, sklearn (liblinear), lightning
+Datasets: cluster1data5120w512 (raw + standardized), Simulated
 
-Usage :
+Usage:
     python benchmark_runner.py [--n_iter N] [--C c1 c2] [--output results/]
     python benchmark_runner.py --n_iter 10 --output results/ 1>results/1.txt
 """
@@ -28,7 +28,7 @@ import numpy as np
 import pandas as pd
 from sklearn.preprocessing import StandardScaler
 
-# ── Répertoire du projet ──────────────────────────────────────────────────
+# ── Project Directory ─────────────────────────────────────────────────────
 ROOT = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, ROOT)
 sys.path.insert(0, os.path.join(ROOT, "solvers"))
@@ -40,9 +40,9 @@ from l_bfgs_b import LBFGSBSolver
 
 def _load_local_solver(module_name: str, filename: str):
     """
-    Charge un module depuis solvers/<filename> via importlib.
-    Évite les conflits de noms avec les packages installés
-    (ex. 'sklearn' vs le fichier local solvers/sklearn.py).
+    Loads a module from solvers/<filename> via importlib.
+    Avoids naming conflicts with installed packages
+    (e.g., 'sklearn' vs the local file solvers/sklearn.py).
     """
     path = os.path.join(ROOT, "solvers", filename)
     spec = _ilu.spec_from_file_location(module_name, path)
@@ -51,11 +51,11 @@ def _load_local_solver(module_name: str, filename: str):
     return mod
 
 
-# ── sklearn local ────────────────────────────────────────────────────────
+# ── Local sklearn ─────────────────────────────────────────────────────────
 _sklearn_mod     = _load_local_solver("solver_sklearn",   "sklearn.py")
 SklearnSVMSolver = _sklearn_mod.SklearnSVMSolver
 
-# ── lightning local ──────────────────────────────────────────────────────
+# ── Local lightning ───────────────────────────────────────────────────────
 #_lightning_mod     = _load_local_solver("solver_lightning", "lightning.py")
 _lightning_mod     = _load_local_solver("solver_lightning", "lightningsm.py")
 LightningSVMSolver = _lightning_mod.LightningSVMSolver
@@ -63,11 +63,11 @@ LIGHTNING_AVAILABLE = _lightning_mod.LIGHTNING_AVAILABLE
 
 
 # =========================================================================
-# Chargement des données
+# Data Loading
 # =========================================================================
 
 def load_cluster_raw(csv_path: str) -> tuple:
-    """CSV CO2/T°C → X, y (non normalisé)."""
+    """CSV CO2/T°C → X, y (unnormalized)."""
     df = pd.read_csv(csv_path)
     X  = df[["CO2", "T(°C)"]].values.astype(np.float64)
     y  = np.where(df["Cluster"].values == 1, 1.0, -1.0)
@@ -75,7 +75,7 @@ def load_cluster_raw(csv_path: str) -> tuple:
 
 
 def load_cluster_sm(csv_path: str) -> tuple:
-    """CSV CO2/T°C → X, y (centré-réduit / StandardScaler)."""
+    """CSV CO2/T°C → X, y (standardized / StandardScaler)."""
     X, y = load_cluster_raw(csv_path)
     X = StandardScaler().fit_transform(X)
     return X, y
@@ -83,7 +83,7 @@ def load_cluster_sm(csv_path: str) -> tuple:
 
 def load_simulated(n_samples: int, n_features: int,
                    random_state: int = 42) -> tuple:
-    """Données synthétiques corrélées (benchopt ou fallback numpy)."""
+    """Correlated synthetic data (benchopt or numpy fallback)."""
     try:
         from benchopt.datasets import make_correlated_data
         X, y_cont, _ = make_correlated_data(
@@ -100,17 +100,17 @@ def load_simulated(n_samples: int, n_features: int,
 
 
 # =========================================================================
-# Objectif SVM
+# SVM Objective
 # =========================================================================
 
 def svm_objective(X, y, beta, C: float) -> float:
-    """Valeur primal : 0.5||beta||^2 + C * sum(max(0, 1 - yi*(Xi@beta)))."""
+    """Primal value: 0.5||beta||^2 + C * sum(max(0, 1 - yi*(Xi@beta)))."""
     hinge = np.maximum(1.0 - y * (X @ beta), 0.0).sum()
     return 0.5 * np.dot(beta, beta) + C * hinge
 
 
 # =========================================================================
-# Résultat d'un run
+# Single Run Result
 # =========================================================================
 
 @dataclass
@@ -121,7 +121,7 @@ class RunResult:
     n_iter:      int
     objective:   float
     accuracy:    float
-    # Ressources
+    # Resources
     wall_time_s:       float = 0.0
     cpu_time_s:        float = 0.0
     ram_peak_MB:       float = 0.0
@@ -138,14 +138,14 @@ class RunResult:
 
 
 # =========================================================================
-# Exécution d'un solveur
+# Solver Execution
 # =========================================================================
 
 def run_solver(name: str, solver_obj, X, y, C: float, n_iter: int,
                dataset_name: str) -> RunResult:
-    """Lance solver_obj.fit(X, y) et collecte les métriques."""
+    """Runs solver_obj.fit(X, y) and collects metrics."""
     print(f"\n{'='*60}")
-    print(f"  Solveur : {name}  |  Dataset : {dataset_name}  |  C={C}")
+    print(f"  Solver: {name}  |  Dataset: {dataset_name}  |  C={C}")
     print(f"{'='*60}")
 
     solver_obj.fit(X, y)
@@ -178,14 +178,14 @@ def run_solver(name: str, solver_obj, X, y, C: float, n_iter: int,
 
 
 # =========================================================================
-# Benchmark principal
+# Main Benchmark
 # =========================================================================
 
 def run_benchmark(n_iter: int = 200, C_values: list = None,
                   output_dir: str = "results") -> pd.DataFrame:
     """
-    Lance tous les solveurs sur tous les datasets et retourne un DataFrame
-    de résultats avec les métriques de ressources.
+    Runs all solvers on all datasets and returns a DataFrame
+    of results with resource metrics.
     """
     if C_values is None:
         C_values = [1.0, 0.1]
@@ -194,10 +194,10 @@ def run_benchmark(n_iter: int = 200, C_values: list = None,
     csv_path = os.path.join(ROOT, "datasets", "cluster1data5120w512.csv")
 
     if not LIGHTNING_AVAILABLE:
-        print("⚠  [lightning] package non disponible — solveur ignoré.")
-        print("   Pour l'activer : conda install -c conda-forge sklearn-contrib-lightning\n")
+        print("⚠  [lightning] package unavailable — solver skipped.")
+        print("   To enable it: conda install -c conda-forge sklearn-contrib-lightning\n")
 
-    # ── Définition des datasets ──────────────────────────────────────────
+    # ── Dataset definitions ──────────────────────────────────────────────
     datasets = {
         "Cluster-Raw":        load_cluster_raw(csv_path),
         "Cluster-SM":         load_cluster_sm(csv_path),
@@ -209,7 +209,7 @@ def run_benchmark(n_iter: int = 200, C_values: list = None,
 
     for ds_name, (X, y) in datasets.items():
         print(f"\n{'#'*60}")
-        print(f"  Dataset : {ds_name}  —  shape {X.shape}")
+        print(f"  Dataset: {ds_name}  —  shape {X.shape}")
         print(f"{'#'*60}")
 
         for C in C_values:
@@ -241,7 +241,7 @@ def run_benchmark(n_iter: int = 200, C_values: list = None,
                     X, y, C, n_iter, ds_name,
                 ))
             else:
-                # Ligne marquée N/A dans le tableau de résultats
+                # Row marked N/A in the results table
                 results.append(RunResult(
                     solver="lightning[N/A]",
                     dataset=ds_name, C=C, n_iter=n_iter,
@@ -258,7 +258,7 @@ def run_benchmark(n_iter: int = 200, C_values: list = None,
 
     df = pd.DataFrame(rows)
 
-    # Sauvegarde
+    # Save results
     ts       = time.strftime("%Y%m%d_%H%M%S")
     csv_out  = os.path.join(output_dir, f"benchmark_{ts}.csv")
     json_out = os.path.join(output_dir, f"benchmark_{ts}.json")
@@ -268,7 +268,7 @@ def run_benchmark(n_iter: int = 200, C_values: list = None,
         json.dump(rows, f, indent=2, default=str)
 
     print(f"\n{'='*60}")
-    print(f"  Résultats sauvegardés :")
+    print(f"  Results saved:")
     print(f"    CSV  → {csv_out}")
     print(f"    JSON → {json_out}")
     print(f"{'='*60}\n")
@@ -277,71 +277,68 @@ def run_benchmark(n_iter: int = 200, C_values: list = None,
 
 
 # =========================================================================
-# Affichage du résumé
+# Summary Display
 # =========================================================================
 
 def print_summary(df: pd.DataFrame):
-    """Affiche un tableau récapitulatif formaté."""
+    """Displays a formatted summary table."""
     cols = [
         "solver", "dataset", "C",
         "objective", "accuracy",
         "wall_time_s", "cpu_time_s",
         "ram_peak_MB", "cpu_mean_pct",
         "energy_J",
-        "net_packets_sent", "net_packets_recv",
-        "net_bytes_sent", "net_bytes_recv",
+	"net_packets_sent", "net_packets_recv",
+	"net_bytes_sent", "net_bytes_recv",
     ]
     display = df[[c for c in cols if c in df.columns]].copy()
 
     def _fmt_bytes(v):
         try:
-            return "N/A" if v != v else f"{v/1024:.1f}Ko"
+		return "N/A" if v != v else f"{v/1024:.1f}KB"
         except Exception:
-            return "N/A"
-
-    fmt = {
-        "objective":      "{:.4f}",
-        "accuracy":       "{:.2%}",
-        "wall_time_s":    "{:.3f}s",
-        "cpu_time_s":     "{:.3f}s",
-        "ram_peak_MB":    "{:.1f}",
-        "cpu_mean_pct":   "{:.1f}%",
-        "energy_J":       "{:.4f}",
-        "net_bytes_sent": _fmt_bytes,
-        "net_bytes_recv": _fmt_bytes,
+		return "N/A"
+     fmt = {
+	"objective":      "{:.4f}",
+	"accuracy":       "{:.2%}",
+	"wall_time_s":    "{:.3f}s",
+	"cpu_time_s":     "{:.3f}s",
+	"ram_peak_MB":    "{:.1f}",
+	"cpu_mean_pct":   "{:.1f}%",
+	"energy_J":       "{:.4f}",
+	"net_bytes_sent": _fmt_bytes,
+	"net_bytes_recv": _fmt_bytes,
     }
     for col, f in fmt.items():
-        if col in display.columns:
-            if callable(f):
-                display[col] = display[col].apply(f)
-            else:
-                display[col] = display[col].apply(
-                    lambda v, ff=f: "N/A" if v != v else ff.format(v)
-                )
-
+	if col in display.columns:
+		if callable(f):
+			display[col] = display[col].apply(f)
+		else:
+			display[col] = display[col].apply(
+				lambda v, ff=f: "N/A" if v != v else ff.format(v)
+			)
     print("\n" + "="*110)
-    print("  RÉSUMÉ DU BENCHMARK")
+    print("  BENCHMARK SUMMARY")
     print("="*110)
     print(display.to_string(index=False))
     print("="*110 + "\n")
 
+#=========================================================================
+# Entry Point
+#=========================================================================
 
-# =========================================================================
-# Point d'entrée
-# =========================================================================
+if name == "main":
+ 	parser = argparse.ArgumentParser(
+		description="SVM Benchmark with resource monitoring"
+	)
+ 	parser.add_argument("--n_iter", type=int, default=200,
+ 		help="Number of iterations per solver (default: 200)")
+ 	parser.add_argument("--C", type=float, nargs="+", default=[1.0, 0.1],
+ 		help="Values of C (default: 1.0 0.1)")
+ 	parser.add_argument("--output", type=str, default="results",
+ 		help="Output directory")
+ 	args = parser.parse_args()
+ 	df = run_benchmark(n_iter=args.n_iter, C_values=args.C,
+ 		output_dir=args.output)
+ 	print_summary(df)
 
-if __name__ == "__main__":
-    parser = argparse.ArgumentParser(
-        description="Benchmark SVM avec monitoring des ressources"
-    )
-    parser.add_argument("--n_iter", type=int, default=200,
-                        help="Nombre d'itérations par solveur (défaut : 200)")
-    parser.add_argument("--C", type=float, nargs="+", default=[1.0, 0.1],
-                        help="Valeurs de C (défaut : 1.0 0.1)")
-    parser.add_argument("--output", type=str, default="results",
-                        help="Répertoire de sortie")
-    args = parser.parse_args()
-
-    df = run_benchmark(n_iter=args.n_iter, C_values=args.C,
-                       output_dir=args.output)
-    print_summary(df)
